@@ -1,0 +1,106 @@
+.options {
+  max-width: 790px;
+  margin: 0 auto;
+}
+.options section + section {
+  margin-top: 28px;
+}
+.options h2 {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+.settings-group {
+  background: var(--panel);
+  border-radius: var(--r);
+  padding: 0 20px;
+}
+.settings-group > div,
+.settings-group > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 62px;
+  padding: 12px 0;
+  flex-wrap: wrap;
+}
+.settings-group > * + * {
+  border-top: 1px solid var(--line);
+}
+.settings-group input[type="color"] {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  overflow: hidden;
+}
+.settings-group input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.settings-group input[type="color"]::-webkit-color-swatch {
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+}
+.settings-group .bands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 36px;
+  padding: 20px 0;
+}
+.bands label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 62px 1fr 44px;
+  gap: 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.bands span {
+  text-align: right;
+  color: var(--muted);
+}
+.switch {
+  appearance: none;
+  display: block;
+  background: var(--rail);
+  height: 28px;
+  width: 48px;
+  cursor: pointer;
+  border-radius: 16px;
+  padding: 3px;
+  transition: background var(--fast);
+}
+.switch:checked {
+  background: var(--accent);
+}
+.switch:before {
+  content: "";
+  display: block;
+  border-radius: 50%;
+  background: var(--on-art);
+  height: 22px;
+  width: 22px;
+  transition: transform var(--normal) var(--ease);
+}
+.switch:checked:before {
+  background: var(--bg);
+  transform: translateX(20px);
+}
+@container (max-width:650px) {
+  .settings-group .bands {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .bands label {
+    min-height: 44px;
+  }
+  .settings-group {
+    padding: 0 14px;
+  }
+  .settings-group .segments button {
+    padding-inline: 9px;
+  }
+  .settings-group .field {
+    max-width: 100%;
+  }
+}

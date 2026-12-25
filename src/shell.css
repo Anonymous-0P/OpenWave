@@ -1,0 +1,418 @@
+:root {
+  --side: clamp(224px, 17.2vw, 248px);
+  --pad: clamp(28px, 3.35vw, 72px);
+  --floor: 136px;
+  --bottom: 20px;
+}
+.app.collapsed {
+  --side: 76px;
+}
+main {
+  margin-left: var(--side);
+  padding: 32px var(--pad) var(--floor);
+  transition: margin var(--normal) var(--ease);
+  container-type: inline-size;
+}
+main > .content,
+main > header {
+  max-width: 1580px;
+  margin-inline: auto;
+}
+.sidebar.glass {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--side);
+  display: flex;
+  flex-direction: column;
+  z-index: 3;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 16px 20px;
+  transition: width var(--normal) var(--ease);
+  overflow: hidden;
+  --material: color-mix(in srgb, var(--panel) 78%, transparent);
+}
+.branding,
+.brand,
+.toolbar,
+.page-title,
+.playlists-heading,
+.links button,
+.search-field {
+  display: flex;
+  align-items: center;
+}
+.branding {
+  height: 102px;
+  flex: none;
+  justify-content: space-between;
+  padding: 0 0 0 10px;
+}
+.brand {
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  gap: 9px;
+}
+.brand svg {
+  width: 31px;
+  flex: none;
+  color: var(--accent);
+}
+.branding .icon svg {
+  width: 18px;
+}
+.links {
+  overflow-y: auto;
+  scrollbar-width: none;
+  flex: 1;
+  padding: 3px;
+  margin: -3px;
+}
+.links button:not(.icon),
+.library-view button:not(.icon) {
+  gap: 14px;
+  padding: 0 14px;
+  width: 100%;
+  min-height: 42px;
+  margin: 2px 0;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--fg) 85%, var(--muted));
+  border-radius: 10px;
+}
+.links button svg {
+  color: var(--muted);
+}
+.links button:hover,
+.library-view button:hover {
+  background: var(--hover);
+}
+.links button[aria-current="page"] {
+  color: var(--accent);
+  background: var(--selected);
+}
+.links button[aria-current="page"] svg {
+  color: inherit;
+  stroke-width: 2;
+}
+.links h3 {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 28px 14px 10px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+.playlists-heading {
+  justify-content: space-between;
+  margin: 18px 3px 2px 14px;
+}
+.playlists-heading h3 {
+  margin: 0;
+}
+.playlists-heading svg.lucide {
+  width: 17px;
+}
+.links button.add {
+  color: var(--muted);
+}
+.links.settings-link {
+  flex: none;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.toolbar {
+  gap: 12px;
+  margin-bottom: 38px;
+}
+.page-title {
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+}
+.search-field.glass {
+  height: 40px;
+  gap: 10px;
+  width: clamp(260px, 26vw, 420px);
+  padding: 0 10px 0 14px;
+  box-shadow: none;
+  border-radius: 12px;
+  border-color: var(--line);
+  color: var(--muted);
+  --material: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.search-field:focus-within {
+  outline: 2px solid var(--focus);
+}
+.search-field input {
+  outline: none;
+  flex: 1;
+  width: 0;
+  color: var(--fg);
+  font-size: 14px;
+}
+.search-field .icon {
+  margin-right: -6px;
+}
+.search-field svg.lucide,
+.toolbar > .circle svg.lucide {
+  width: 18px;
+  height: 18px;
+}
+kbd {
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0;
+  border: 1px solid var(--edge);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.toolbar .import,
+.toolbar > .circle {
+  height: 40px;
+}
+.toolbar .import {
+  border-radius: 12px;
+}
+.toolbar > .circle {
+  width: 40px;
+}
+.tabs.glass,
+.toolbar > .mobile-only,
+.page-title .mobile-only {
+  display: none;
+}
+.library-view > div:not(.section-head) {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.library-view > div > svg {
+  position: absolute;
+  right: 8px;
+  top: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.library-view .section-head {
+  margin: 24px 0 12px;
+}
+@media (min-width: 961px) {
+  .collapsed .links button:not(.icon) {
+    justify-content: center;
+  }
+  .collapsed :is(.links span, .links h3, .brand span, .links .add) {
+    display: none;
+  }
+  .collapsed .branding {
+    padding: 10px 0;
+    flex-direction: column;
+    justify-content: space-evenly;
+  }
+  .collapsed .playlists-heading {
+    margin: 12px 0 0;
+    justify-content: center;
+  }
+}
+@media (max-width: 960px) {
+  :root {
+    --side: 76px;
+    --pad: 24px;
+  }
+  .links button:not(.icon) {
+    justify-content: center;
+  }
+  .sidebar
+    :is(.links span, .links h3, .brand span, .links .add, .branding .icon) {
+    display: none;
+  }
+  .branding {
+    justify-content: center;
+    padding: 0;
+  }
+  .sidebar .playlists-heading {
+    margin: 12px 0 0;
+    justify-content: center;
+  }
+  .toolbar .import span,
+  kbd {
+    display: none;
+  }
+  .toolbar .import {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+}
+@media (max-width: 700px),
+  (max-height: 480px) and (max-width: 960px) and (pointer: coarse) {
+  :root,
+  .app.collapsed {
+    --side: 0px;
+    --pad: 20px;
+    --bottom: max(12px, env(safe-area-inset-bottom));
+    --dock-width: min(calc(100% - 24px), 480px);
+    --tab-height: 64px;
+    --player-height: 62px;
+    --dock-gap: 8px;
+    --floor: calc(
+      var(--bottom) + var(--tab-height) + var(--player-height) +
+        var(--dock-gap) + 20px
+    );
+  }
+  .sidebar.glass {
+    display: none;
+  }
+  main {
+    padding-top: calc(16px + env(safe-area-inset-top));
+    padding-left: max(var(--pad), env(safe-area-inset-left));
+    padding-right: max(var(--pad), env(safe-area-inset-right));
+  }
+  .toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .toolbar > .mobile-only,
+  .page-title .mobile-only {
+    display: inline-flex;
+  }
+  .toolbar[data-page="Library"] > .mobile-only {
+    order: 3;
+    margin-right: -10px;
+  }
+  .toolbar[data-page="Library"] > .search-field,
+  .toolbar:is([data-page="Library"], [data-page="Search"])
+    > .circle:not(.mobile-only),
+  .toolbar[data-page="Search"] .import,
+  .toolbar[data-nested="true"]:not([data-page="Local"]) .import,
+  .toolbar[data-nested="true"]:not([data-page="Local"], [data-page="Discover"])
+    .search-field,
+  .toolbar[data-nested="true"]:not([data-page="Settings"]) > .circle {
+    display: none;
+  }
+  .toolbar .discover-link {
+    height: 44px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent);
+    gap: 6px;
+  }
+  .toolbar[data-nested="true"] .page-title {
+    gap: 6px;
+    margin-left: -10px;
+  }
+  .toolbar[data-nested="true"] h1 {
+    font-size: 24px;
+  }
+  .library-view button:not(.icon) {
+    min-height: 52px;
+    padding-inline: 4px 32px;
+    gap: 16px;
+    font-size: 16px;
+    margin: 0;
+  }
+  .library-view > div > svg {
+    top: 16px;
+    width: 17px;
+  }
+  .toolbar > .circle,
+  .toolbar .import {
+    width: 44px;
+    height: 44px;
+    background: none;
+  }
+  .toolbar > .circle {
+    margin-right: -10px;
+  }
+  .toolbar > .circle svg.lucide,
+  .toolbar .import svg.lucide {
+    width: 21px;
+    height: 21px;
+  }
+  .search-field.glass {
+    order: 4;
+    width: 100%;
+    height: 44px;
+    margin-top: 6px;
+  }
+  .search-field input {
+    font-size: 16px;
+  }
+  .tabs.glass {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: fixed;
+    z-index: 4;
+    bottom: var(--bottom);
+    inset-inline: 0;
+    margin-inline: auto;
+    width: var(--dock-width);
+    height: var(--tab-height);
+    padding: 5px;
+    border-radius: var(--r-tabs);
+    --material: var(--float);
+  }
+  .app::after {
+    content: "";
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--floor);
+    background: linear-gradient(transparent, var(--bg) 84%);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .tab-selection {
+    position: absolute;
+    inset: 5px auto 5px 5px;
+    width: calc((100% - 10px) / 3);
+    background: var(--selected);
+    box-shadow: inset 0 1px 0 var(--highlight);
+    border-radius: calc(var(--r-tabs) - 5px);
+    transition: transform var(--normal) var(--ease);
+  }
+  .tabs button {
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 550;
+    gap: 3px;
+    color: color-mix(in srgb, var(--muted) 78%, var(--fg));
+    border-radius: calc(var(--r-tabs) - 5px);
+    touch-action: manipulation;
+  }
+  .tabs svg.lucide {
+    width: 22px;
+    height: 22px;
+    transition: transform var(--fast) var(--ease);
+  }
+  .tabs button[aria-current] {
+    color: var(--accent);
+  }
+  .tabs button[aria-current] svg {
+    stroke-width: 2.2;
+    transform: scale(1.06);
+  }
+  .tabs button:active svg {
+    transform: scale(0.92);
+  }
+}
+@media (max-height: 480px) and (min-width: 600px) and (max-width: 960px) and (pointer: coarse) {
+  :root,
+  .app.collapsed {
+    --dock-edge: max(
+      12px,
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+    --dock-width: calc(50% - var(--dock-edge) - 4px);
+    --floor: calc(var(--bottom) + var(--tab-height) + 16px);
+  }
+  .tabs.glass {
+    inset-inline: auto var(--dock-edge);
+  }
+}

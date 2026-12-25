@@ -4,6 +4,8 @@ A browser music player built with React, strict TypeScript, Zustand, Tailwind an
 
 ![OpenWave home in Edge](docs/home.png)
 
+[Light appearance](docs/light.png) · [Mobile Home](docs/mobile.png) · [Now Playing](docs/now-playing.png) · [Mobile Now Playing](docs/mobile-player.png)
+
 ## Run locally
 
 Use Node 24 and npm from this directory. On Windows use npm.cmd if PowerShell blocks npm.ps1.
@@ -24,13 +26,19 @@ Open the preview address online once and allow the service worker to install. Us
 
 ## Listening
 
-Home starts with weekly Audius trends. Discover searches track metadata and offers genre keywords and provider selection. Select a cover to play its list. Click the current track to expand playback. Track options include source attribution, queue actions and playlist membership. Drag queue rows on desktop to reorder. Space toggles playback and left/right skip tracks when focus is outside controls. Repeat cycles through one, all and off. System media controls depend on platform support.
+Home starts with weekly Audius trends. The player previews the first track without starting audio or adding it to history. Album suggestions use the most common genre in those trends. Made for you appears when likes or listening history match an artist or genre.
+
+Press Ctrl+K or ⌘K to focus search. Use the arrow keys to move through results and Enter to select. Albums and Playlists include Audius collections in Combined and Audius searches. The library groups artists and tagged albums from imported files, playlists, likes and history. New imports can show embedded lyrics. Open the player for track details, lyrics and queue controls. Auto indicates that the provider controls stream quality. OpenWave displays bitrate and format when reported.
+
+On phones, Home, Search and Library remember where you left off during the session. Tap the selected tab to return to its main screen or scroll to the top. Tap Search again to edit your query. Discover is in the Search header. Open Library for Settings, playlists and local music. Tap the mini player to expand it. Swipe down on the artwork to return.
+
+Discover searches track metadata and offers genre keywords and provider selection. Select a cover to play its list. Click the current track to expand playback. Track options include source attribution, queue actions and playlist membership. Drag queue rows on desktop to reorder. Space toggles playback and left/right skip tracks when focus is outside controls. Repeat cycles through one, all and off. System media controls depend on platform support.
 
 Import music copies files into IndexedDB. Local files can play offline in the browser that imported them. Metadata and small embedded covers are read on device. The local equalizer uses ten Web Audio filters. Original FLAC, WAV, ALAC, AAC, MP3, Ogg and Opus playback depends on the browser and container. No upsampling or transcoding is applied. Reported bitrate may be an estimate from the parser.
 
 ## Architecture and APIs
 
-- src/main.tsx owns navigation, search debounce, recommendation ranking, settings and controls. Recommendations score artist and genre matches against the latest 150 history entries and likes. Private listening pauses new history and recent searches. Reset history preserves likes.
+- src/main.tsx coordinates navigation and search. src/useCatalog.ts handles provider requests and result grouping. src/Catalog.tsx renders the library and discovery views. src/Shell.tsx, src/Playback.tsx and src/Settings.tsx share controls from src/ui.tsx and design tokens from src/style.css. Recommendations score artist and genre matches against the latest 150 history entries and likes. Private listening pauses new history and recent searches. Reset history preserves likes.
 - src/player.ts keeps independent HTML audio elements for remote and local sources outside React. This avoids forcing cross-origin streams through Web Audio. Zustand holds the live queue. IndexedDB stores lists and files. Preferences and recent queries use localStorage.
 - src/providers.ts maps provider searches into Track objects. Requests have cancellation, a five-minute memory cache, a timeout and bounded retries for transient errors. Long rate limits surface an error. Audius request failures fall back to Archive, which can receive the same search. No proxy or server credentials are used. Providers and artwork hosts receive normal browser request metadata.
 - [Audius API](https://docs.audius.co/api/) supplies public weekly trends, search, art and stream links for tracks marked streamable and ungated. Anonymous quotas apply. Playback may fail when content, permissions or network nodes change.
@@ -58,7 +66,7 @@ Local Playwright uses installed Edge. CI uses Chromium with CI=true and npx play
 
 ## Scope and roadmap
 
-This is a functional core release. Cross-browser installation, live stream playback, Jamendo credentials, deployment and Lighthouse targets still require validation. Source quality is automatic. No bitrate selector, remote downloads, crossfade, guaranteed gapless transitions, synced lyrics, visualizer or library export. The queue and sleep timer are session-only. Large libraries may be slow because lists include embedded artwork. The first roadmap items are normalized library storage, accessibility testing and provider contract tests. Further work includes artist, album and remote playlist pages, MusicBrainz and Cover Art Archive metadata, personal OpenSubsonic servers and richer provider methods.
+This is a functional core release. Cross-browser installation, live stream playback, Jamendo credentials, deployment and Lighthouse targets still require validation. Source quality is automatic. No bitrate selector, remote downloads, crossfade, guaranteed gapless transitions, synced lyrics, visualizer or library export. The queue and sleep timer are session-only. Large libraries may be slow because lists include embedded artwork. The first roadmap items are normalized library storage, accessibility testing and provider contract tests. Further work includes MusicBrainz and Cover Art Archive metadata, personal OpenSubsonic servers and richer provider methods.
 
 ## Licensing
 

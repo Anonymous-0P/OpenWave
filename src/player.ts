@@ -189,6 +189,10 @@ export async function importFiles(files: File[]) {
           title: c?.title || file.name,
           artist: c?.artist || "Local artist",
           genre: c?.genres?.[0],
+          album: c?.album,
+          lyrics:
+            c?.lyrics?.[0]?.text ||
+            c?.lyrics?.[0]?.syncText?.map((line) => line.text).join("\n"),
           duration: f?.duration,
           info: [
             f?.codec || file.type,

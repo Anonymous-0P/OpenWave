@@ -10,6 +10,10 @@ export type Track = {
   info?: string;
   link?: string;
   lyrics?: string;
+  album?: string;
+  portrait?: string;
+  largeArt?: string;
+  mirrors?: string[];
 };
 const cache = new Map<string, { until: number; data: any }>();
 export function clearCache() {
@@ -59,27 +63,7 @@ export const providers: Record<string, Search> = {
         p * 30,
       s,
     );
-    return data
-      .filter(
-        (t: any) =>
-          t?.is_streamable &&
-          !t.is_stream_gated &&
-          !t.is_unlisted &&
-          /^[a-zA-Z0-9]+$/.test(t.id) &&
-          typeof t.title === "string" &&
-          typeof t.user?.name === "string",
-      )
-      .map((t: any) => ({
-        id: "a" + t.id,
-        title: t.title,
-        artist: t.user.name,
-        genre: String(t.genre || ""),
-        duration: Number(t.duration),
-        art: safe(t.artwork?.["480x480"]),
-        url: api + "/" + t.id + "/stream",
-        source: "Audius",
-        link: "https://audius.co" + t.permalink,
-      }));
+    return mapAudius(data);
   },
   Jamendo: async (q, s, p) => {
     const id = localStorage.jamendo;
@@ -114,6 +98,7 @@ export const providers: Record<string, Search> = {
         artist: t.artist_name,
         url: t.audio,
         art: safe(t.image),
+        album: typeof t.album_name === "string" ? t.album_name : undefined,
         duration: Number(t.duration),
         link: safe(t.shareurl),
         source: "Jamendo",
@@ -158,6 +143,7 @@ export const providers: Record<string, Search> = {
             id: id + "/" + f.name,
             artist: String(m.creator || m.title),
             title: String(f.title || f.name),
+            album: typeof f.album === "string" ? f.album : undefined,
             art: "https://archive.org/services/img/" + id,
             url: "https://archive.org/download/" + id + "/" + enc(f.name),
             link: "https://archive.org/details/" + id,
@@ -173,11 +159,107 @@ export function localMatches(list: Track[], query: string, page: number) {
   const words = query.normalize().toLowerCase().trim().split(/\s+/);
   return list
     .filter((t) => {
-      const field = [t.title, t.artist, t.genre]
+      const field = [t.title, t.artist, t.genre, t.album]
         .join(" ")
         .normalize()
         .toLowerCase();
       return words.every((w) => field.includes(w));
     })
     .slice(page * 30, page * 30 + 30);
+}
+
+function mapAudius(data: unknown[]): Track[] {
+  return data
+    .filter(
+      (t: any) =>
+        t?.is_streamable &&
+        !t.is_stream_gated &&
+        !t.is_unlisted &&
+        /^[a-zA-Z0-9]+$/.test(t.id) &&
+        typeof t.title === "string" &&
+        typeof t.user?.name === "string",
+    )
+    .map((t: any) => ({
+      id: "a" + t.id,
+      title: t.title,
+      artist: t.user.name,
+      genre: String(t.genre || ""),
+      duration: Number(t.duration),
+      ...audiusArt(t.artwork),
+      largeArt: safe(t.artwork?.["1000x1000"]),
+      portrait: safe(t.user.profile_picture?.["480x480"]),
+      album:
+        typeof t.album_backlink?.playlist_name === "string"
+          ? t.album_backlink.playlist_name
+          : undefined,
+      url: api + "/" + t.id + "/stream",
+      source: "Audius",
+      link: "https://audius.co" + t.permalink,
+    }));
+}
+
+function audiusArt(artwork: any) {
+  const art = safe(artwork?.["480x480"]) || safe(artwork?.["150x150"]);
+  const mirrors: string[] = [];
+  if (art && URL.canParse(art) && Array.isArray(artwork?.mirrors)) {
+    for (const origin of artwork.mirrors.slice(0, 3)) {
+      if (typeof origin === "string" && /^https:\/\/[\w.-]+$/.test(origin))
+        mirrors.push(origin + new URL(art).pathname);
+    }
+  }
+  return { art, mirrors };
+}
+
+export type Collection = {
+  name: string;
+  artist: string;
+  art?: string;
+  mirrors?: string[];
+  kind: "Albums" | "Artists" | "Playlists";
+  remoteId?: string;
+  tracks: Track[];
+};
+export async function searchCollections(
+  term: string,
+  signal: AbortSignal,
+): Promise<Collection[]> {
+  const { data } = await request(
+    "https://api.audius.co/v1/search/full?query=" + enc(term),
+    signal,
+  );
+  return (["albums", "playlists"] as const).flatMap((key) =>
+    (data?.[key] || [])
+      .filter(
+        (p: any) =>
+          p &&
+          /^[a-zA-Z0-9]+$/.test(p.id) &&
+          !p.is_private &&
+          !p.is_stream_gated &&
+          typeof p.playlist_name === "string" &&
+          typeof p.user?.name === "string" &&
+          p.track_count > 0,
+      )
+      .map((p: any) => ({
+        kind: key === "albums" ? "Albums" : "Playlists",
+        name: p.playlist_name,
+        artist: p.user.name,
+        remoteId: p.id,
+        tracks: [],
+        ...audiusArt(p.artwork),
+      })),
+  );
+}
+export async function collectionTracks(
+  collection: Collection,
+  signal: AbortSignal,
+) {
+  const { data } = await request(
+    "https://api.audius.co/v1/playlists/" +
+      enc(collection.remoteId!) +
+      "/tracks",
+    signal,
+  );
+  return mapAudius(data).map((t) =>
+    collection.kind === "Albums" ? { ...t, album: collection.name } : t,
+  );
 }

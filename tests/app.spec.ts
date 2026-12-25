@@ -259,3 +259,206 @@ test.describe("YouTube playback", () => {
     await expect(page.locator(".video-result")).toHaveCount(0);
   });
 });
+
+test.describe("OpenWave interface", () => {
+  test.use({ serviceWorkers: "block", reducedMotion: "reduce" });
+  test.beforeEach(async ({ page }) => {
+    const track = {
+      title: "Test recording",
+      id: "a123",
+      is_streamable: true,
+      genre: "Acoustic",
+      duration: 10,
+      user: { name: "Test artist" },
+      permalink: "/artist/test",
+    };
+    await page.route("https://api.audius.co/**", (route) => {
+      if (route.request().url().includes("/search/full?"))
+        return route.fulfill({
+          json: {
+            data: {
+              albums: [
+                {
+                  playlist_name: "Test album",
+                  id: "album123",
+                  track_count: 1,
+                  user: track.user,
+                },
+              ],
+              playlists: [],
+            },
+          },
+        });
+      return route.fulfill({ json: { data: [track] } });
+    });
+    await page.goto("/");
+  });
+  test("keyboard search, album navigation and theme persistence", async ({
+    page,
+  }) => {
+    await page.getByLabel("Collapse sidebar").click();
+    await page.getByLabel("Expand sidebar").click();
+    await page.keyboard.press("Control+k");
+    const input = page.getByPlaceholder("Search tracks and artists");
+    await expect(input).toBeFocused();
+    await page.getByRole("button", { name: "Audius", exact: true }).click();
+    await input.fill("test");
+    await expect(page.locator(".track")).toHaveCount(1);
+    await input.press("ArrowDown");
+    await expect(page.locator(".track .item")).toBeFocused();
+    await page.locator(".category").getByText("Albums").click();
+    await page.getByText("Test album").click();
+    await expect(page.locator(".track")).toHaveCount(1);
+    await page.getByLabel("Back", { exact: true }).click();
+    await expect(input).toHaveValue("test");
+    await page.getByLabel("Use light theme").click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+  test("mobile library, local search, track information and queue", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator("#files").setInputFiles(
+      ["One", "Two"].map((name) => ({
+        name: name + ".wav",
+        mimeType: "audio/wav",
+        buffer: silentWav(),
+      })),
+    );
+    await expect(page.locator(".track")).toHaveCount(2);
+    await page.locator(".track .item").first().click();
+    await page.getByLabel("Pause", { exact: true }).click();
+    await page.locator(".player .item").click();
+    const now = page.getByRole("dialog");
+    await now.getByLabel("Track information", { exact: true }).click();
+    await expect(now.getByText(/8000 Hz/)).toBeVisible();
+    await now.getByLabel("Close panel").click();
+    await now.getByLabel("Queue", { exact: true }).click();
+    await expect(now.locator(".queue-item")).toHaveCount(2);
+    await page.keyboard.press("Escape");
+    await expect(now).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(now).toHaveCount(0);
+    await page.getByRole("button", { name: "Library", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Local files", exact: true })
+      .click();
+    await page.getByLabel("Grid", { exact: true }).click();
+    await expect(page.locator(".tile-play")).toHaveCount(2);
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: "Local", exact: true }).click();
+    await page.getByPlaceholder("Search tracks and artists").fill("Two");
+    await expect(page.locator(".tile-play")).toHaveCount(1);
+  });
+  test.describe("mobile navigation", () => {
+    test.use({
+      viewport: { width: 390, height: 700 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    test("keeps tab position, search filters and nested Library destinations", async ({
+      page,
+    }) => {
+      const tabs = page.getByRole("navigation", { name: "Tabs" });
+      const tap = (name: string) =>
+        tabs.getByRole("button", { name, exact: true }).tap();
+      const input = page.getByRole("textbox");
+      await tap("Library");
+      await page.getByRole("button", { name: "Settings", exact: true }).tap();
+      await page.evaluate(() => window.scrollTo(0, 310));
+      await tap("Search");
+      await expect(input).toBeFocused();
+      await page.getByRole("button", { name: "Local", exact: true }).tap();
+      await input.fill("private test");
+      await tap("Library");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "Settings",
+      );
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(310);
+      await tap("Library");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "Library",
+      );
+      await tap("Search");
+      await expect(input).toHaveValue("private test");
+      await expect(
+        page.getByRole("button", { name: "Local", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(tabs.locator("[aria-current]")).toHaveText("Search");
+      expect(
+        await page.evaluate(
+          () => JSON.stringify(history.state) + location.href,
+        ),
+      ).not.toContain("private");
+      await page.evaluate(() => window.scrollTo(0, 220));
+      await tap("Search");
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue("private test");
+    });
+    test("returns to the originating tab with Back and browser history", async ({
+      page,
+    }) => {
+      const tabs = page.locator(".tabs");
+      await page.locator(".artist").first().tap();
+      await expect(tabs.locator("[aria-current]")).toHaveText("Home");
+      await page.getByRole("button", { name: "Back", exact: true }).tap();
+      const title = page.getByRole("heading", { level: 1 });
+      await expect(title).toHaveText("Home");
+      await tabs.getByText("Library").tap();
+      await page.getByRole("button", { name: "Liked songs" }).tap();
+      await page.goBack();
+      await expect(title).toHaveText("Library");
+      await page.goForward();
+      await expect(title).toHaveText("Liked songs");
+      await page.getByRole("button", { name: "Back", exact: true }).tap();
+      await expect(title).toHaveText("Library");
+      await tabs.getByText("Search").tap();
+      await page.getByRole("button", { name: "Discover", exact: true }).tap();
+      await expect(title).toHaveText("Discover");
+      await expect(tabs.locator("[aria-current]")).toHaveText("Search");
+    });
+    test("keeps controls clear of the player after rotation", async ({
+      page,
+    }) => {
+      for (const [width, height] of [
+        [320, 568],
+        [844, 390],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const tabs = await page.locator(".tabs").boundingBox();
+        const player = await page.locator(".player").boundingBox();
+        expect(
+          await page.evaluate(() => document.body.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        expect(
+          player!.y + player!.height <= tabs!.y ||
+            player!.x + player!.width <= tabs!.x,
+        ).toBe(true);
+        for (const button of await page.locator(".tabs button").all()) {
+          const rect = await button.boundingBox();
+          expect(rect!.height).toBeGreaterThanOrEqual(44);
+          expect(rect!.width).toBeGreaterThanOrEqual(44);
+        }
+      }
+    });
+  });
+
+  for (const width of [390, 768, 1024, 1440, 1920]) {
+    test("responsive home at " + width, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.locator(".tile-play").first().waitFor();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      const player = await page.locator(".player").boundingBox();
+      expect(player!.x).toBeGreaterThan(0);
+      expect(player!.x + player!.width).toBeLessThan(width);
+      if (width === 390) {
+        const tabs = await page.locator(".tabs").boundingBox();
+        expect(player!.y + player!.height).toBeLessThan(tabs!.y);
+      }
+    });
+  }
+});
