@@ -58,13 +58,27 @@ test("local player, playlist and offline persistence", async ({
   await page.getByLabel("Create playlist").click();
   await page.getByPlaceholder("Playlist name").fill("Collection");
   await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Collection", exact: true }),
+  ).toBeVisible();
   await page.getByText("Liked songs").click();
   await page.getByLabel("Track options").click();
-  await page.getByText("Add to Collection").click();
+  const menu = page.getByRole("dialog", { name: "Track options" });
+  await menu
+    .getByRole("button", { name: "Add to Collection", exact: true })
+    .click();
+  // The menu stays open until IndexedDB commits the playlist change.
+  await expect(menu).toBeHidden();
   await context.setOffline(true);
   await page.reload();
   await page.getByText("Collection", { exact: true }).click({ timeout: 4000 });
-  await page.locator(".row .item").click();
+  await expect(
+    page.getByRole("heading", { name: "Collection", exact: true }),
+  ).toBeVisible();
+  const restored = page.locator("main .row .item");
+  await expect(restored).toHaveCount(1);
+  await expect(restored.locator("b")).toHaveText("silence.wav");
+  await restored.click();
   await expect(page.getByLabel("Pause", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
@@ -314,6 +328,37 @@ test.describe("OpenWave interface", () => {
     await page.getByLabel("Use light theme").click();
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+  test("an aborted playlist write stays open for retry", async ({ page }) => {
+    await page.getByLabel("Create playlist").click();
+    const dialog = page.getByRole("dialog", { name: "New playlist" });
+    await dialog.getByPlaceholder("Playlist name").fill("Retry");
+    // A successful put alone is insufficient. Abort before the transaction commits.
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) {
+        const request = put.call(this, value, key);
+        if (key === "library" && value["#Retry"]) {
+          IDBObjectStore.prototype.put = put;
+          request.addEventListener("success", () => this.transaction.abort());
+        }
+        return request;
+      };
+    });
+    const create = dialog.getByRole("button", { name: "Create", exact: true });
+    await create.click();
+    await expect(dialog.getByRole("alert")).toContainText("Playlist not saved");
+    // The modal makes the sidebar inert, so inspect its DOM even while hidden.
+    await expect(
+      page.locator('.sidebar button[aria-label="Retry"]'),
+    ).toHaveCount(0);
+    await expect(create).toBeEnabled();
+    await create.click();
+    await expect(page.getByRole("heading", { name: "Retry" })).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Retry", exact: true }),
+    ).toBeVisible();
   });
   test("mobile library, local search, track information and queue", async ({
     page,

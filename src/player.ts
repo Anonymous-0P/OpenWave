@@ -19,16 +19,26 @@ export const fail = (error: string) => update({ error });
 get<Lists>("library")
   .then((lists) => update({ lists: lists || state().lists, ready: true }))
   .catch(() => fail("Browser storage unavailable"));
-export function save(name: string, tracks: Track[]) {
-  const lists = { ...state().lists, [name]: tracks };
+const saveError = "Cannot save library. Check device space.";
+export async function save(name: string, tracks: Track[]) {
+  const previous = state().lists;
+  const lists = { ...previous, [name]: tracks };
   update({ lists });
-  set("library", lists).catch(() =>
-    fail("Cannot save library. Check device space."),
-  );
+  try {
+    // idb-keyval resolves set() on transaction completion, after the optimistic update.
+    await set("library", lists);
+    if (state().error === saveError) fail("");
+    return true;
+  } catch {
+    // A newer save may already have superseded this whole-library snapshot.
+    if (state().lists === lists) update({ lists: previous });
+    fail(saveError);
+    return false;
+  }
 }
 export const toggle = (name: string, t: Track) => {
   const list = state().lists[name];
-  save(
+  return save(
     name,
     list.some((x) => x.id === t.id)
       ? list.filter((x) => x.id !== t.id)

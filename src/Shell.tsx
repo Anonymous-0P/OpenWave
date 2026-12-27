@@ -320,6 +320,24 @@ export function Toolbar({
     </header>
   );
 }
+function usePlaylistWrite() {
+  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
+  async function commit(write: Promise<boolean>, done: () => void) {
+    setStatus("saving");
+    if (await write) done();
+    else setStatus("failed");
+  }
+  return {
+    commit,
+    saving: status === "saving",
+    error: status === "failed" && (
+      <small role="alert">
+        Playlist not saved. Check device space and retry.
+      </small>
+    ),
+  };
+}
+
 export function NewPlaylist({
   target,
   nav,
@@ -330,16 +348,21 @@ export function NewPlaylist({
   close: () => void;
 }) {
   const [name, set] = useState("");
+  const { commit, saving, error } = usePlaylistWrite();
   const lists = usePlayer((s) => s.lists);
   const key = "#" + name.trim();
   return (
-    <BottomSheet label="New playlist" close={close}>
+    <BottomSheet
+      label="New playlist"
+      close={() => {
+        if (!saving) close();
+      }}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!name.trim() || lists[key]) return;
-          save(key, target ? [target] : []);
-          nav(key);
+          if (saving || !name.trim() || lists[key]) return;
+          void commit(save(key, target ? [target] : []), () => nav(key));
         }}
       >
         {target && <p className="ellipsis">Includes {target.title}</p>}
@@ -348,14 +371,19 @@ export function NewPlaylist({
           className="field"
           aria-label="Playlist name"
           placeholder="Playlist name"
+          disabled={saving}
           value={name}
           onChange={(e) => set(e.target.value)}
         />
-        {lists[key] && (
+        {error}
+        {!saving && lists[key] && (
           <small role="alert">This playlist already exists.</small>
         )}
-        <button className="primary" disabled={!name.trim() || !!lists[key]}>
-          Create
+        <button
+          className="primary"
+          disabled={saving || !name.trim() || !!lists[key]}
+        >
+          {saving ? "Saving…" : "Create"}
         </button>
       </form>
     </BottomSheet>
@@ -370,9 +398,12 @@ export function ContextMenu({
   close,
 }: NavProps & { target: Track; close: () => void }) {
   const { lists, queue, index } = usePlayer();
+  const { commit, saving, error } = usePlaylistWrite();
   return (
     <BottomSheet
-      close={close}
+      close={() => {
+        if (!saving) close();
+      }}
       label="Track options"
       className="menu"
       heading={
@@ -388,7 +419,9 @@ export function ContextMenu({
       <p className="meta">
         {[t.source, t.album, t.info].filter(Boolean).join(" · ")}
       </p>
-      <div className="menu-actions">
+      {error}
+      {saving && <small role="status">Saving playlist…</small>}
+      <div className="menu-actions" inert={saving}>
         <button
           onClick={() => {
             update({ queue: queue.toSpliced(index + 1, 0, t) });
@@ -430,13 +463,7 @@ export function ContextMenu({
         )}
         <h3>Playlists</h3>
         {custom.map((k) => (
-          <button
-            key={k}
-            onClick={() => {
-              toggle(k, t);
-              close();
-            }}
-          >
+          <button key={k} onClick={() => void commit(toggle(k, t), close)}>
             <ListMusic />
             {lists[k].some((x) => x.id === t.id) ? "Remove from " : "Add to "}
             {k.slice(1)}
